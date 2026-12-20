@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Claude">
+<meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.json">
+<title>Llamar a Claude</title>
+<style>
+ html,body{margin:0;height:100%;background:#111;color:#eee;font-family:-apple-system,system-ui,sans-serif}
+ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;box-sizing:border-box}
+ button{width:200px;height:200px;border-radius:50%;border:0;font-size:22px;font-weight:600;color:#fff;background:#2e7d32;box-shadow:0 0 0 0 rgba(46,125,50,.5);transition:background .2s}
+ button.encall{background:#c62828}
+ button.talking{animation:pulse 1s infinite}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 28px rgba(255,255,255,0)}}
+ #estado{font-size:17px;color:#aaa;text-align:center;min-height:1.4em}
+</style></head>
+<body><main>
+ <button id="b">Llamar a Claude</button>
+ <div id="estado">Pulsa para hablar</div>
+</main>
+<script type="module">
+import Vapi from "https://esm.sh/@vapi-ai/web@2";
+const vapi = new Vapi("e3610296-9882-4349-8327-ff7711ede9f1");
+const ASSISTANT = "51d0bb12-b8e2-48f9-91ae-3d668aa1fcbd";
+const b = document.getElementById("b"), e = document.getElementById("estado");
+let enLlamada = false, conectando = false;
+const pinta = (t) => { e.textContent = t; b.textContent = enLlamada ? "Colgar" : (conectando ? "Conectando…" : "Llamar a Claude"); b.classList.toggle("encall", enLlamada || conectando); };
+b.onclick = async () => {
+  if (enLlamada || conectando) { vapi.stop(); return; }
+  conectando = true; pinta("Conectando…");
+  try { await vapi.start(ASSISTANT); } catch (err) { conectando = false; pinta("No se pudo conectar. Revisa el micrófono y vuelve a probar."); }
+};
+vapi.on("call-start", () => { conectando = false; enLlamada = true; pinta("En llamada"); });
+vapi.on("call-end", () => { conectando = false; enLlamada = false; b.classList.remove("talking"); pinta("Llamada terminada"); });
+vapi.on("speech-start", () => { b.classList.add("talking"); e.textContent = "Claude habla…"; });
+vapi.on("speech-end", () => { b.classList.remove("talking"); if (enLlamada) e.textContent = "Te escucha"; });
+vapi.on("error", () => { conectando = false; enLlamada = false; pinta("Error en la llamada. Vuelve a probar."); });
+</script></body></html>
